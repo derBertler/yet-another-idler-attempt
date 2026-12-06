@@ -1,21 +1,21 @@
-import { Action } from "../actions/action"
+import { Action } from "../actions/action";
 
 export class ActionManager {
-  private actions: Action[] = []
+  private actions: Action[] = [];
 
   add(action: Action, now: number) {
-    action.start(now)
-    this.actions.push(action)
+    action.start(now);
+    this.actions.push(action);
   }
 
   update(now: number) {
-    this.actions = this.actions.filter(action => {
-      action.update(now)
-      return action.isActive()
-    })
+    this.actions = this.actions.filter((action) => {
+      action.update(now);
+      return action.isActive();
+    });
   }
 
   getActions() {
-    return this.actions
+    return this.actions;
   }
 }

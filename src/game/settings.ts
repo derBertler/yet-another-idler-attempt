@@ -1,41 +1,47 @@
-export type Notation = "short" | "scientific" | "engineering"
+export type Notation = "short" | "scientific" | "engineering";
 
 interface SettingsData {
-  notation: Notation
+  notation: Notation;
 }
 
-const STORAGE_KEY = "yaia-settings"
+const STORAGE_KEY = "yaia-settings";
+const DEFAULT_SETTINGS: SettingsData = { notation: "short" };
+
+export function isNotation(value: string): value is Notation {
+  return ["short", "scientific", "engineering"].includes(value);
+}
 
 export class Settings {
-  private data: SettingsData
+  private data: SettingsData;
 
   constructor() {
-    this.data = this.load()
+    this.data = this.load();
   }
 
   private load(): SettingsData {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) {
-      return { notation: "short" }
-    }
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
 
     try {
-      return JSON.parse(raw) as SettingsData
+      const parsed = JSON.parse(raw) as Partial<SettingsData>;
+      return parsed.notation && isNotation(parsed.notation)
+        ? { notation: parsed.notation }
+        : { ...DEFAULT_SETTINGS };
     } catch {
-      return { notation: "short" }
+      return { ...DEFAULT_SETTINGS };
     }
   }
 
   save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
   }
 
   getNotation(): Notation {
-    return this.data.notation
+    return this.data.notation;
   }
 
   setNotation(notation: Notation) {
-    this.data.notation = notation
-    this.save()
+    this.data.notation = notation;
+    this.save();
   }
 }

@@ -1,8 +1,8 @@
-import { BaseModal } from "./base_modal"
+import { BaseModal } from "./base_modal";
 
 export class InfoModal extends BaseModal {
   constructor() {
-    super("info-modal")
+    super("info-modal");
   }
 
   protected onInit() {

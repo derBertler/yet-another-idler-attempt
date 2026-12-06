@@ -2,10 +2,22 @@
   {
     "id": "faster_action",
     "name": "Faster Gathering",
-    "description": "Reduce action time from 5s to 4s",
-    "cost": 5,
+    "description": "Reduce action time from 5s to 4s.",
     "type": "action_duration",
+    "cost": 5,
     "value": 4000,
-    "amount": 1
+    "maxPurchases": 1
+  },
+  {
+    "id": "greater_divinity",
+    "name": "Greater Divinity",
+    "description": "Increase maximum Divinity by 5.",
+    "type": "currency_capacity",
+    "currencyId": "divinity",
+    "cost": 5,
+    "costIncrease": 5,
+    "value": 5,
+    "maxPurchases": 4,
+    "requires": "faster_action"
   }
 ]

@@ -1,8 +1,8 @@
 export abstract class UIComponent {
-  protected root: HTMLElement
+  protected root: HTMLElement;
 
   constructor(root: HTMLElement) {
-    this.root = root
+    this.root = root;
   }
 
   init(): void {}

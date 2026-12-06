@@ -16,23 +16,5 @@
             "type": "divinity",
             "value": 5
         }
-    },
-    {
-        "id": "10000",
-        "title": "Debug", 
-        "content": "Debug Message 1.",
-        "unlock": {
-            "type": "divinity",
-            "value": 0
-        }
-    },
-    {
-        "id": "11000",
-        "title": "Debug 2", 
-        "content": "Debug Message 2.",
-        "unlock": {
-            "type": "divinity",
-            "value": 0
-        }
     }
 ]

@@ -1,26 +1,39 @@
-import { BaseTab } from "./base_tab"
-import { Action } from "../../game/actions/action"
-import { Game } from "../../game/game"
-import { ActionButton } from "../elements/action_button"
-import type { UIComponent } from "../elements/ui_component"
+import { BaseTab } from "./base_tab";
+import { Action } from "../../game/actions/action";
+import { Game } from "../../game/game";
+import { ActionButton } from "../elements/action_button";
+import type { UIComponent } from "../elements/ui_component";
 
 export class MainTab extends BaseTab {
-  private components: UIComponent[] = []
-  private game: Game
+  private components: UIComponent[] = [];
+  private game: Game;
+  private actionFlavourText: string;
 
-  constructor(game: Game) {
-    super("main")
-    this.game = game
+  constructor(game: Game, actionFlavourText: string) {
+    super("main");
+    this.game = game;
+    this.actionFlavourText = actionFlavourText;
   }
 
   init() {
+    const root = this.root.querySelector<HTMLElement>("#manual-click");
+    if (!root) throw new Error("Manual action button not found");
 
-    const manualButton = new ActionButton(this.root.querySelector("#manual-click")!, this.game, () => new Action(5000, () => this.game.addPoints(1)))!
-    manualButton.init()
-    this.components.push(manualButton)
+    const manualButton = new ActionButton(
+      root,
+      this.game,
+      () =>
+        new Action(this.game.actionDuration, () => this.game.addDivinity(1)),
+      () => {
+        const seconds = this.game.actionDuration / 1000;
+        return `${this.actionFlavourText}\n\nYield: 1 divinity\nDuration: ${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+      },
+    );
+    manualButton.init();
+    this.components.push(manualButton);
   }
 
   render(time: number) {
-    this.components.forEach(c => c.render(time))
+    this.components.forEach((c) => c.render(time));
   }
 }

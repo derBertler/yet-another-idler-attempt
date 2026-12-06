@@ -1,95 +1,100 @@
-import { BaseTab } from "./base_tab"
-import { Game } from "../../game/game"
+import { BaseTab } from "./base_tab";
+import type { Game } from "../../game/game";
 
 export class StoryTab extends BaseTab {
-  private listEl: HTMLElement
-  private titleEl: HTMLElement
-  private textEl: HTMLElement
-
-  private game: Game
-
-  private selectedId: string | null = null
+  private readonly listElement: HTMLElement;
+  private readonly titleElement: HTMLElement;
+  private readonly textElement: HTMLElement;
+  private readonly game: Game;
+  private selectedId: string | null = null;
 
   constructor(game: Game) {
-    super("story")
+    super("story");
 
-    this.listEl = this.root.querySelector("#story-list")!
-    this.titleEl = this.root.querySelector("#story-title")!
-    this.textEl = this.root.querySelector("#story-text")!
-    this.game = game
-}
+    const listElement = this.root.querySelector<HTMLElement>("#story-list");
+    const titleElement = this.root.querySelector<HTMLElement>("#story-title");
+    const textElement = this.root.querySelector<HTMLElement>("#story-text");
+    if (!listElement || !titleElement || !textElement) {
+      throw new Error("Story tab elements not found");
+    }
+
+    this.listElement = listElement;
+    this.titleElement = titleElement;
+    this.textElement = textElement;
+    this.game = game;
+  }
 
   init() {
-    this.renderList()
+    this.renderList();
   }
 
   onShow() {
-    this.renderList()
+    this.renderList();
   }
 
-  render() {
-    // Only rerender list if needed (optional optimization later)
-  }
+  render() {}
 
   private renderList() {
-    const entries = this.game.story.getUnlockedEntries()
+    const entries = this.game.story
+      .getUnlockedEntries()
+      .sort((a, b) => b.id.localeCompare(a.id));
 
-    this.listEl.innerHTML = ""
+    this.listElement.replaceChildren(
+      ...entries.map((entry) => {
+        const element = document.createElement("div");
+        element.className = `
+          p-3 mb-2 rounded-lg cursor-pointer
+          transition-all duration-150
+          bg-neutral-600 hover:bg-neutral-500
+          flex justify-between items-center
+        `;
 
-    // ensure that the latest unlocks are at the top
-    entries.sort((a, b) => b.id.localeCompare(a.id)).forEach(entry => {
-      const el = document.createElement("div")
+        const title = document.createElement("span");
+        title.textContent = entry.title;
+        element.appendChild(title);
 
-      el.className = `
-        p-3 mb-2 rounded-lg cursor-pointer
-        transition-all duration-150
-        bg-neutral-600 hover:bg-neutral-500
-        flex justify-between items-center
-      `
-      const title = document.createElement("span")
-      title.textContent = entry.title
-      el.appendChild(title)
+        if (!entry.read) {
+          element.classList.add(
+            "border-l-4",
+            "border-red-500",
+            "animate-pulse",
+          );
+          element.appendChild(this.createStatusDot("text-red-500 ml-2"));
+        }
 
-      // 🟣 UNREAD INDICATOR
-      if (!entry.read) {
-        el.classList.add("border-l-4", "border-red-500", "animate-pulse")
+        if (entry.id === this.selectedId) {
+          element.classList.remove("bg-neutral-600", "hover:bg-neutral-500");
+          element.classList.add(
+            "border-l-4",
+            "border-neutral-200",
+            "bg-neutral-950",
+          );
+          element.appendChild(this.createStatusDot("text-neutral-200 ml-2"));
+        }
 
-        const unreadDot = document.createElement("span")
-        unreadDot.className = "text-red-500 ml-2"
-        unreadDot.textContent = "●"
-        el.appendChild(unreadDot)
-      }
+        element.addEventListener("click", () => this.selectEntry(entry.id));
+        return element;
+      }),
+    );
+  }
 
-      // 🟢 SELECTED STATE
-      if (entry.id === this.selectedId) {
-        el.classList.remove("bg-neutral-600", "hover:bg-neutral-500")
-        el.classList.add("border-l-4", "border-neutral-200", "bg-neutral-950")
-
-        const currentDot = document.createElement("span")
-        currentDot.className = "text-neutral-200 ml-2"
-        currentDot.textContent = "●"
-        el.appendChild(currentDot)
-      }
-
-      el.addEventListener("click", () => {
-        this.selectEntry(entry.id)
-      })
-
-      this.listEl.appendChild(el)
-    })
+  private createStatusDot(className: string) {
+    const dot = document.createElement("span");
+    dot.className = className;
+    dot.textContent = "\u25cf";
+    return dot;
   }
 
   private selectEntry(id: string) {
-    const entry = this.game.story.getUnlockedEntries().find(e => e.id === id)
-    if (!entry) return
+    const entry = this.game.story
+      .getUnlockedEntries()
+      .find((candidate) => candidate.id === id);
+    if (!entry) return;
 
-    this.selectedId = id
-
-    this.titleEl.textContent = entry.title
-    this.textEl.textContent = entry.content
-
-    this.game.story.markAsRead(id)
-
-    this.renderList()
+    this.selectedId = id;
+    this.titleElement.textContent = entry.title;
+    this.textElement.textContent = entry.content;
+    this.game.story.markAsRead(id);
+    this.renderList();
   }
 }

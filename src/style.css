@@ -1,10 +1,32 @@
 @import "tailwindcss";
 
 @keyframes tabFlash {
-  0%, 100% { background-color: oklch(26.9% 0 0); }
-  50% { background-color: oklch(43.9% 0 0); }
+  0%,
+  100% {
+    background-color: oklch(26.9% 0 0);
+  }
+  50% {
+    background-color: oklch(43.9% 0 0);
+  }
 }
 
 .tab-flash {
   animation: tabFlash 3s infinite;
+}
+
+.tooltip-arrow {
+  position: absolute;
+  left: var(--tooltip-arrow-left, 50%);
+  border: 4px solid transparent;
+  transform: translateX(-50%);
+}
+
+[data-tooltip-placement="bottom"] .tooltip-arrow {
+  bottom: 100%;
+  border-bottom-color: var(--color-neutral-950);
+}
+
+[data-tooltip-placement="top"] .tooltip-arrow {
+  top: 100%;
+  border-top-color: var(--color-neutral-950);
 }

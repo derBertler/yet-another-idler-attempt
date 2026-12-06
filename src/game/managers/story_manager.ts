@@ -1,115 +1,121 @@
 import { GameEvents } from "../events/event_bus";
-import type { Game } from "../game";
+import type { Game, StoryEntryState } from "../game";
 
-type UnlockCondition = 
+type UnlockCondition =
   | { type: "divinity"; value: number }
   | { type: "action"; id: string }
-  | { type: "time"; value: number }
+  | { type: "time"; value: number };
 
 export type StoryEntry = {
-  id: string
-  title: string
-  content: string
-  unlock?: UnlockCondition
-  unlocked: boolean
-  read: boolean
-}
+  id: string;
+  title: string;
+  content: string;
+  unlock?: UnlockCondition;
+  unlocked: boolean;
+  read: boolean;
+};
 
 export class StoryManager {
-  private entries: Record<string, StoryEntry> = {}
-  private hasUnread = false
-  private game: Game
+  private entries: Record<string, StoryEntry> = {};
+  private hasUnread = false;
+  private game: Game;
 
   constructor(entries: StoryEntry[], game: Game) {
-    entries.forEach(e => {
-      this.entries[e.id] = {
-        ...e,
+    entries.forEach((entry) => {
+      this.entries[entry.id] = {
+        ...entry,
         unlocked: false,
-        read: false
-      }
-    })
+        read: false,
+      };
+    });
 
-    this.game = game
+    this.game = game;
     game.events.on(GameEvents.POINTS_GAINED, ({ total }) => {
-      this.checkDivinityUnlocks(total)
-    })
+      this.checkDivinityUnlocks(total);
+    });
   }
 
   // Unlocking Management
   unlock(id: string) {
-    const entry = this.entries[id]
-    if (!entry || entry.unlocked) return
+    const entry = this.entries[id];
+    if (!entry || entry.unlocked) return;
 
-    entry.unlocked = true
-    entry.read = false
-    this.hasUnread = true
+    entry.unlocked = true;
+    entry.read = false;
+    this.hasUnread = true;
 
-    this.game.events.emit(GameEvents.STORY_UNLOCKED, { id })
+    this.game.events.emit(GameEvents.STORY_UNLOCKED, { id });
   }
 
   private checkDivinityUnlocks(divinity: number) {
-    Object.values(this.entries).forEach(entry => {
-      if (entry.unlocked || !entry.unlock) return
+    Object.values(this.entries).forEach((entry) => {
+      if (entry.unlocked || !entry.unlock) return;
 
       if (entry.unlock.type === "divinity" && divinity >= entry.unlock.value) {
-        this.unlock(entry.id)
+        this.unlock(entry.id);
       }
-    })
+    });
   }
 
   getUnlockedEntries() {
-    return Object.values(this.entries).filter(e => e.unlocked)
+    return Object.values(this.entries).filter((e) => e.unlocked);
+  }
+
+  isUnlocked(id: string) {
+    return this.entries[id]?.unlocked ?? false;
   }
 
   // Read Management
   markAllRead() {
-    Object.values(this.entries).forEach(e => {
-      this.markAsRead(e.id)
-    })
-    this.hasUnread = false
+    Object.values(this.entries).forEach((entry) => {
+      this.markAsRead(entry.id);
+    });
+    this.hasUnread = false;
   }
 
   markAsRead(id: string) {
-    const entry = this.entries[id]
-    if (!entry) return
+    const entry = this.entries[id];
+    if (!entry) return;
 
-    entry.read = true
+    entry.read = true;
 
     this.hasUnread = Object.values(this.entries).some(
-      e => e.unlocked && !e.read
-    )
+      (entry) => entry.unlocked && !entry.read,
+    );
   }
 
   hasUnreadEntries() {
-    return this.hasUnread
+    return this.hasUnread;
   }
 
   // Serialization Logic
-  serialize() {
+  serialize(): Record<string, StoryEntryState> {
     return Object.fromEntries(
-      Object.entries(this.entries).map(([id, e]) => [
+      Object.entries(this.entries).map(([id, entry]) => [
         id,
-        { unlocked: e.unlocked, read: e.read }
-      ])
-    )
+        { unlocked: entry.unlocked, read: entry.read },
+      ]),
+    );
   }
 
-  deserialize(data: any) {
-    if (!data) return
+  deserialize(data: Record<string, StoryEntryState>) {
+    Object.entries(data).forEach(([id, saved]) => {
+      const entry = this.entries[id];
+      if (!entry) return;
 
-    Object.entries(data).forEach(([id, saved]: any) => {
-      const entry = this.entries[id]
-      if (!entry) return
+      entry.unlocked = saved.unlocked === true;
+      entry.read = saved.read === true;
+    });
 
-      entry.unlocked = saved.unlocked
-      entry.read = saved.read
-    })
-
-    this.hasUnread = Object.values(this.entries).some(e => e.unlocked && !e.read)
+    this.hasUnread = Object.values(this.entries).some(
+      (e) => e.unlocked && !e.read,
+    );
   }
 }
 
-export async function loadStoryData() {
-  const res = await fetch("/data/story.json")
-  return await res.json()
+export async function loadStoryData(): Promise<StoryEntry[]> {
+  const res = await fetch("/data/story.json");
+  if (!res.ok) throw new Error(`Failed to load story data: ${res.status}`);
+
+  return (await res.json()) as StoryEntry[];
 }

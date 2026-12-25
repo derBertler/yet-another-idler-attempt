@@ -10,7 +10,13 @@ export function bindTooltipPositioning(
   trigger.addEventListener("pointerenter", updatePosition);
   trigger.addEventListener("focusin", updatePosition);
   window.addEventListener("resize", updatePosition);
-  window.addEventListener("scroll", updatePosition, { passive: true });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (trigger.matches(":hover, :focus-within")) updatePosition();
+    },
+    { passive: true, capture: true },
+  );
 }
 
 function positionTooltip(trigger: HTMLElement, tooltip: HTMLElement) {

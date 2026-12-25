@@ -2,22 +2,26 @@
   {
     "id": "faster_action",
     "name": "Faster Gathering",
-    "description": "Reduce action time from 5s to 4s.",
-    "type": "action_duration",
+    "description": "Reduce gathering time by 1 second per level.",
+    "flavourText": "The world is learning to answer on the first call.",
+    "type": "action_duration_decrease",
+    "actionId": "gather_divinity",
     "cost": 5,
-    "value": 4000,
-    "maxPurchases": 1
+    "value": 1000,
+    "maxPurchases": 3,
+    "costCurrencyId": "divinity"
   },
   {
-    "id": "greater_divinity",
-    "name": "Greater Divinity",
+    "id": "god_core",
+    "name": "God Core",
     "description": "Increase maximum Divinity by 5.",
+    "flavourText": "A second heartbeat stirs beneath your ribs.",
     "type": "currency_capacity",
     "currencyId": "divinity",
     "cost": 5,
-    "costIncrease": 5,
+    "costIncrease": 0,
     "value": 5,
     "maxPurchases": 4,
-    "requires": "faster_action"
+    "costCurrencyId": "divinity"
   }
 ]

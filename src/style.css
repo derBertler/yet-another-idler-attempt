@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+.currency-row {
+  @apply flex flex-wrap items-baseline gap-x-2 px-1 py-2 wrap-anywhere;
+}
+
+.currency-row > h3 {
+  @apply text-neutral-300;
+}
+
+.currency-row > p {
+  @apply ml-auto text-right font-semibold tabular-nums;
+}
+
 @keyframes tabFlash {
   0%,
   100% {

@@ -73,11 +73,27 @@ export class SaveManager {
       }
 
       if (
-        parsed.divinityCapacityUpgrades !== undefined &&
-        (!Number.isInteger(parsed.divinityCapacityUpgrades) ||
-          parsed.divinityCapacityUpgrades < 0)
+        parsed.upgradeLevels !== undefined &&
+        (!parsed.upgradeLevels ||
+          typeof parsed.upgradeLevels !== "object" ||
+          Array.isArray(parsed.upgradeLevels) ||
+          Object.values(parsed.upgradeLevels).some(
+            (level) => !Number.isInteger(level) || level < 0,
+          ))
+      )
+        return null;
+
+      if (
+        [
+          parsed.divinityCapacityUpgrades,
+          parsed.godCoreLevel,
+          parsed.speedUpgradeLevel,
+        ].some(
+          (level) =>
+            level !== undefined && (!Number.isInteger(level) || level < 0),
+        )
       ) {
-        console.warn("Save contains an invalid capacity upgrade level.");
+        console.warn("Save contains an invalid upgrade level.");
         return null;
       }
 

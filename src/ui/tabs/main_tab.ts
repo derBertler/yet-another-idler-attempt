@@ -4,6 +4,8 @@ import { Game } from "../../game/game";
 import { ActionButton } from "../elements/action_button";
 import type { UIComponent } from "../elements/ui_component";
 
+const GATHER_DIVINITY_ID = "gather_divinity";
+
 export class MainTab extends BaseTab {
   private components: UIComponent[] = [];
   private game: Game;
@@ -23,9 +25,13 @@ export class MainTab extends BaseTab {
       root,
       this.game,
       () =>
-        new Action(this.game.actionDuration, () => this.game.addDivinity(1)),
+        new Action(
+          this.game.getActionDuration(GATHER_DIVINITY_ID),
+          () => this.game.addDivinity(1),
+          GATHER_DIVINITY_ID,
+        ),
       () => {
-        const seconds = this.game.actionDuration / 1000;
+        const seconds = this.game.getActionDuration(GATHER_DIVINITY_ID) / 1000;
         return `${this.actionFlavourText}\n\nYield: 1 divinity\nDuration: ${seconds} ${seconds === 1 ? "second" : "seconds"}`;
       },
     );

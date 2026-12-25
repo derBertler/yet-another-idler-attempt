@@ -24,15 +24,18 @@
     <main>
       <div class="flex h-screen bg-neutral-900 text-white">
         <!-- Left Sidebar -->
-        <aside class="flex w-56 flex-col space-y-4 bg-neutral-900 p-4">
+        <aside
+          aria-label="Currencies"
+          class="w-56 shrink-0 divide-y divide-neutral-800 overflow-y-auto px-3 py-1 text-sm"
+        >
           <div
-            class="group relative rounded-xl bg-neutral-700 p-4 shadow-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+            class="currency-row group hover:bg-neutral-800 focus-visible:outline-1 focus-visible:outline-neutral-400"
             data-resource-id="divinity"
             tabindex="0"
             aria-describedby="divinity-tooltip"
           >
-            <h3 class="font-bold">Divinity</h3>
-            <p id="points" class="mt-2 text-xl">0</p>
+            <h3>Divinity</h3>
+            <p id="points">0</p>
 
             <div
               id="divinity-tooltip"
@@ -43,9 +46,9 @@
               <span class="tooltip-arrow"></span>
             </div>
           </div>
-          <div class="rounded-xl bg-neutral-700 p-4 shadow-md">
-            <h3 class="font-bold">Placeholder</h3>
-            <p id="next-points" class="mt-2 text-xl">0</p>
+          <div class="currency-row">
+            <h3>Placeholder</h3>
+            <p id="next-points">0</p>
           </div>
         </aside>
 
@@ -136,40 +139,31 @@
             </div>
 
             <!-- Shop -->
-            <div id="shop" class="tab-panel hidden">
-              <div
-                id="speed-upgrade"
-                class="w-64 rounded-xl bg-neutral-700 p-4 shadow-md"
-              >
-                <h3 data-upgrade-name class="mb-2 font-bold"></h3>
-                <p
-                  data-upgrade-description
-                  class="mb-4 text-sm text-neutral-300"
-                ></p>
-                <button
-                  id="buy-speed"
-                  class="rounded-xl bg-indigo-600 px-4 py-2 font-semibold hover:bg-indigo-500 disabled:bg-neutral-500"
-                ></button>
-              </div>
-
-              <div
-                id="divinity-capacity-upgrade"
-                class="relative hidden w-64 rounded-xl bg-neutral-700 p-4 shadow-md"
-              >
-                <h3 data-upgrade-name class="mb-2 font-bold"></h3>
-                <span
-                  id="divinity-capacity-level"
-                  class="absolute top-4 right-4 text-sm text-neutral-300"
-                ></span>
-                <p
-                  data-upgrade-description
-                  class="mb-4 text-sm text-neutral-300"
-                ></p>
-                <button
-                  id="buy-divinity-capacity"
-                  class="rounded-xl bg-indigo-600 px-4 py-2 font-semibold hover:bg-indigo-500 disabled:bg-neutral-500"
-                ></button>
-              </div>
+            <div
+              id="shop"
+              class="tab-panel flex hidden flex-wrap items-start gap-4"
+            >
+              <template id="upgrade-card"
+                ><div
+                  class="relative hidden w-64 rounded-xl bg-neutral-700 p-4 shadow-md"
+                >
+                  <h3 data-upgrade-name class="mb-2 font-bold"></h3>
+                  <span
+                    data-level
+                    class="absolute top-4 right-4 text-sm text-neutral-300"
+                  ></span>
+                  <p
+                    data-upgrade-description
+                    class="text-sm text-neutral-300"
+                  ></p>
+                  <p
+                    data-upgrade-flavour
+                    class="mt-1 mb-4 text-xs text-neutral-300 italic"
+                  ></p>
+                  <button
+                    class="rounded-xl px-4 py-2 font-semibold enabled:bg-emerald-500 enabled:text-neutral-950 enabled:hover:bg-emerald-400 disabled:bg-neutral-500"
+                  ></button></div
+              ></template>
             </div>
 
             <!-- Story-->

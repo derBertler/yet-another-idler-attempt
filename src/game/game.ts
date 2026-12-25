@@ -2,17 +2,16 @@ import { ActionManager } from "./managers/action_manager";
 import { StoryManager, type StoryEntry } from "./managers/story_manager";
 import { EventBus, GameEvents, type GameEventMap } from "./events/event_bus";
 import { CurrencyManager } from "./managers/currency_manager";
-import type {
-  ActionDurationUpgrade,
-  CurrencyCapacityUpgrade,
-  UpgradeData,
-} from "./upgrades";
+import { UpgradeType, type UpgradeData } from "./upgrades";
 
 export interface SaveGameData {
   version: number;
   divinity: number;
   story: Record<string, StoryEntryState>;
-  actionDuration?: number;
+  upgradeLevels?: Record<string, number>;
+  actionDuration?: number; // Legacy saves
+  speedUpgradeLevel?: number;
+  godCoreLevel?: number;
   divinityCapacityUpgrades?: number;
 }
 
@@ -23,31 +22,26 @@ export interface StoryEntryState {
 
 const DIVINITY_ID = "divinity";
 const DEFAULT_ACTION_DURATION = 5000;
-const SPEED_UPGRADE_ID = "faster_action";
-const CAPACITY_UPGRADE_ID = "greater_divinity";
+// Preserve Greater Divinity bonuses from older saves.
+const LEGACY_CAPACITY_PER_LEVEL = 5;
+const LEGACY_CAPACITY_LIMIT = 4;
 
 export class Game {
+  readonly upgrades = new Map<string, UpgradeData>();
+  private levels = new Map<string, number>();
   private dirty = true;
   readonly actionManager = new ActionManager();
   readonly currencies = new CurrencyManager();
   readonly events = new EventBus<GameEventMap>();
   readonly story: StoryManager;
-  actionDuration = DEFAULT_ACTION_DURATION;
   private divinityCapacityUpgrades = 0;
-  private readonly speedUpgrade: ActionDurationUpgrade;
-  private readonly capacityUpgrade: CurrencyCapacityUpgrade;
 
   constructor(storyData: StoryEntry[], upgrades: UpgradeData[]) {
-    this.speedUpgrade = this.getUpgrade(
-      upgrades,
-      SPEED_UPGRADE_ID,
-      "action_duration",
-    );
-    this.capacityUpgrade = this.getUpgrade(
-      upgrades,
-      CAPACITY_UPGRADE_ID,
-      "currency_capacity",
-    );
+    for (const upgrade of upgrades) {
+      if (!upgrade.id || this.upgrades.has(upgrade.id))
+        throw new Error("Missing or duplicate upgrade ID: " + upgrade.id);
+      this.upgrades.set(upgrade.id, upgrade);
+    }
     this.story = new StoryManager(storyData, this);
     this.emitDivinityGained(0);
   }
@@ -67,57 +61,51 @@ export class Game {
     }
   }
 
-  buyFasterAction() {
-    if (this.isSpeedUpgradePurchased()) return false;
-    if (!this.currencies.spend(DIVINITY_ID, this.speedUpgrade.cost)) {
-      return false;
-    }
+  getUpgradeState(upgrade: UpgradeData) {
+    const level = this.levels.get(upgrade.id) ?? 0;
+    const cost = upgrade.cost + level * (upgrade.costIncrease ?? 0);
+    const currencyId = upgrade.costCurrencyId ?? DIVINITY_ID;
+    const currency = this.currencies.get(currencyId);
+    const unlocked =
+      !upgrade.requires || (this.levels.get(upgrade.requires) ?? 0) > 0;
+    const visible = unlocked && level < upgrade.maxPurchases;
+    const targetAvailable =
+      upgrade.type === UpgradeType.ActionDurationDecrease ||
+      (upgrade.type === UpgradeType.CurrencyCapacity &&
+        this.currencies.get(upgrade.currencyId)?.unlocked);
+    const affordable =
+      visible &&
+      targetAvailable &&
+      currency?.unlocked &&
+      currency.amount >= cost;
+    return { level, cost, currencyId, visible, affordable };
+  }
 
-    this.actionDuration = this.speedUpgrade.value;
+  buyUpgrade(id: string) {
+    const upgrade = this.upgrades.get(id);
+    if (!upgrade) return false;
+    const { level, cost, currencyId, affordable } =
+      this.getUpgradeState(upgrade);
+    if (!affordable || !this.currencies.spend(currencyId, cost)) return false;
+    this.levels.set(id, level + 1);
+    if (upgrade.type === UpgradeType.CurrencyCapacity) {
+      this.currencies.increaseMax(upgrade.currencyId, upgrade.value);
+    }
     this.markDirty();
     return true;
   }
 
-  buyDivinityCapacity() {
-    if (!this.isSpeedUpgradePurchased()) return false;
-    if (this.divinityCapacityUpgrades >= this.capacityUpgrade.maxPurchases) {
-      return false;
+  getActionDuration(actionId: string, baseDuration = DEFAULT_ACTION_DURATION) {
+    let duration = baseDuration;
+    for (const upgrade of this.upgrades.values()) {
+      if (
+        upgrade.type === UpgradeType.ActionDurationDecrease &&
+        upgrade.actionId === actionId
+      ) {
+        duration -= (this.levels.get(upgrade.id) ?? 0) * upgrade.value;
+      }
     }
-
-    const cost = this.getDivinityCapacityUpgradeCost();
-    if (!this.currencies.spend(DIVINITY_ID, cost)) return false;
-
-    this.divinityCapacityUpgrades += 1;
-    this.currencies.increaseMax(DIVINITY_ID, this.capacityUpgrade.value);
-    this.markDirty();
-    return true;
-  }
-
-  getDivinityCapacityUpgradeCost() {
-    return (
-      this.capacityUpgrade.cost +
-      this.divinityCapacityUpgrades * this.capacityUpgrade.costIncrease
-    );
-  }
-
-  getDivinityCapacityUpgradeLevel() {
-    return this.divinityCapacityUpgrades;
-  }
-
-  isDivinityCapacityMaxed() {
-    return this.divinityCapacityUpgrades >= this.capacityUpgrade.maxPurchases;
-  }
-
-  isSpeedUpgradePurchased() {
-    return this.actionDuration === this.speedUpgrade.value;
-  }
-
-  getSpeedUpgradeData() {
-    return this.speedUpgrade;
-  }
-
-  getCapacityUpgradeData() {
-    return this.capacityUpgrade;
+    return Math.max(1, duration);
   }
 
   private emitDivinityGained(amount: number) {
@@ -153,19 +141,46 @@ export class Game {
 
   // Save Data Management
   load(data: SaveGameData) {
-    this.divinityCapacityUpgrades = Math.min(
+    const saved = new Map(
+      Object.entries(
+        data.upgradeLevels ?? {
+          faster_action:
+            data.speedUpgradeLevel ?? (data.actionDuration === 4000 ? 1 : 0),
+          god_core: data.godCoreLevel ?? 0,
+        },
+      ),
+    );
+    const legacyLevel = Math.min(
       data.divinityCapacityUpgrades ?? 0,
-      this.capacityUpgrade.maxPurchases,
+      LEGACY_CAPACITY_LIMIT,
     );
-    this.currencies.setMax(
-      DIVINITY_ID,
-      5 + this.divinityCapacityUpgrades * this.capacityUpgrade.value,
-    );
+    // Apply net changes so loading the same save twice never stacks capacity.
+    const changes = new Map([
+      [
+        DIVINITY_ID,
+        (legacyLevel - this.divinityCapacityUpgrades) *
+          LEGACY_CAPACITY_PER_LEVEL,
+      ],
+    ]);
+    this.divinityCapacityUpgrades = legacyLevel;
+    for (const upgrade of this.upgrades.values()) {
+      const level = Math.min(saved.get(upgrade.id) ?? 0, upgrade.maxPurchases);
+      const previous = this.levels.get(upgrade.id) ?? 0;
+      this.levels.set(upgrade.id, level);
+      if (upgrade.type === UpgradeType.CurrencyCapacity) {
+        const id = upgrade.currencyId;
+        changes.set(
+          id,
+          (changes.get(id) ?? 0) + (level - previous) * upgrade.value,
+        );
+      }
+    }
+    for (const [id, change] of changes) {
+      const currency = this.currencies.get(id);
+      if (currency) this.currencies.setMax(id, currency.max + change);
+    }
     this.currencies.setAmount(DIVINITY_ID, data.divinity);
     this.story.deserialize(data.story);
-    if (data.actionDuration === this.speedUpgrade.value) {
-      this.actionDuration = this.speedUpgrade.value;
-    }
     this.emitDivinityGained(0);
     this.markDirty();
   }
@@ -173,23 +188,10 @@ export class Game {
   toSaveData(): SaveGameData {
     return {
       version: 1,
+      upgradeLevels: Object.fromEntries(this.levels),
       divinity: this.currencies.get(DIVINITY_ID)?.amount ?? 0,
       story: this.story.serialize(),
-      actionDuration: this.actionDuration,
       divinityCapacityUpgrades: this.divinityCapacityUpgrades,
     };
-  }
-
-  private getUpgrade<T extends UpgradeData["type"]>(
-    upgrades: UpgradeData[],
-    id: string,
-    type: T,
-  ): Extract<UpgradeData, { type: T }> {
-    const upgrade = upgrades.find((candidate) => candidate.id === id);
-    if (!upgrade || upgrade.type !== type) {
-      throw new Error(`Required ${type} upgrade ${id} is not configured`);
-    }
-
-    return upgrade as Extract<UpgradeData, { type: T }>;
   }
 }
